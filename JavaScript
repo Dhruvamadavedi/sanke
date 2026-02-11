@@ -1,0 +1,152 @@
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let mouse = {x: canvas.width/2, y: canvas.height/2};
+let boosting = false;
+
+let snake = [];
+let snakeLength = 25;
+let score = 0;
+
+// Proper snake start
+for(let i=0;i<snakeLength;i++){
+    snake.push({x:canvas.width/2,y:canvas.height/2});
+}
+
+let foods = [];
+for(let i=0;i<60;i++){
+    foods.push({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height,
+        size: 4 + Math.random()*6
+    });
+}
+
+document.addEventListener("mousemove",(e)=>{
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+});
+
+document.addEventListener("mousedown",()=> boosting = true);
+document.addEventListener("mouseup",()=> boosting = false);
+
+function update(){
+    let head = snake[0];
+    let angle = Math.atan2(mouse.y - head.y, mouse.x - head.x);
+    let speed = boosting ? 6 : 3;
+
+    let newHead = {
+        x: head.x + Math.cos(angle)*speed,
+        y: head.y + Math.sin(angle)*speed
+    };
+
+    snake.unshift(newHead);
+
+    while(snake.length > snakeLength){
+        snake.pop();
+    }
+
+    if(boosting && snakeLength > 20){
+        snakeLength -= 0.2;
+    }
+
+    foods.forEach((food,index)=>{
+        let dx = newHead.x - food.x;
+        let dy = newHead.y - food.y;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+
+        if(dist < 15){
+            snakeLength += 6;
+            score++;
+            document.getElementById("score").textContent="Score: "+score;
+
+            foods[index] = {
+                x: Math.random()*canvas.width,
+                y: Math.random()*canvas.height,
+                size: 4 + Math.random()*6
+            };
+        }
+    });
+}
+
+function draw(){
+    ctx.fillStyle="rgba(0,0,0,0.25)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    foods.forEach(food=>{
+        ctx.beginPath();
+        ctx.fillStyle="#ff3366";
+        ctx.arc(food.x,food.y,food.size,0,Math.PI*2);
+        ctx.fill();
+    });
+
+    ctx.shadowBlur = boosting ? 30 : 15;
+    ctx.shadowColor = boosting ? "#ffffff" : "#00ffcc";
+
+    snake.forEach((segment,index)=>{
+        ctx.fillStyle = `hsl(${(index*8)%360},100%,50%)`;
+        ctx.beginPath();
+        ctx.arc(segment.x,segment.y,10,0,Math.PI*2);
+        ctx.fill();
+    });
+
+    ctx.shadowBlur=0;
+}
+
+function gameLoop(){
+    requestAnimationFrame(gameLoop);
+    update();
+    draw();
+}
+
+gameLoop();
+</script>
+function drawSnake() {
+    for (let i = 0; i < snake.length; i++) {
+
+        const segment = snake[i];
+
+        const wave = Math.sin(Date.now() / 150 + i * 0.5) * 2;
+
+        ctx.beginPath();
+        ctx.arc(
+            segment.x,
+            segment.y + wave,
+            snakeSize - i * 0.2,
+            0,
+            Math.PI * 2
+        );
+
+        const gradient = ctx.createRadialGradient(
+            segment.x,
+            segment.y,
+            2,
+            segment.x,
+            segment.y,
+            snakeSize
+        );
+
+        gradient.addColorStop(0, "#00ffcc");
+        gradient.addColorStop(1, "#006666");
+
+        ctx.fillStyle = gradient;
+        ctx.shadowColor = "#00ffcc";
+        ctx.shadowBlur = 15;
+
+        ctx.fill();
+        ctx.closePath();
+    }
+
+    // Eye
+    ctx.beginPath();
+    ctx.arc(snake[0].x + 4, snake[0].y - 4, 3, 0, Math.PI * 2);
+    ctx.fillStyle = "white";
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(snake[0].x + 4, snake[0].y - 4, 1.5, 0, Math.PI * 2);
+    ctx.fillStyle =

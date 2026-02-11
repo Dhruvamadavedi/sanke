@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sushi Snake IO</title>
+<style>
+body{
+  margin:0;
+  overflow:hidden;
+  background:#111;
+  font-family:Arial;
+}
+canvas{
+  display:block;
+}
+#score{
+  position:absolute;
+  top:10px;
+  left:10px;
+  color:white;
+  font-size:20px;
+}
+</style>
+</head>
+<body>
+
+<div id="score">Score: 0</div>
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let mouse = {x: canvas.width/2, y: canvas.height/2};
+
+let snake = [];
+let snakeLength = 20;
+let score = 0;
+
+for(let i=0;i<snakeLength;i++){
+    snake.push({x:canvas.width/2,y:canvas.height/2});
+}
+
+let foods = [];
+for(let i=0;i<40;i++){
+    foods.push({
+        x: Math.random()*canvas.width,
+        y: Math.random()*canvas.height,
+        size: 5 + Math.random()*5
+    });
+}
+
+document.addEventListener("mousemove",(e)=>{
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+});
+
+function update(){
+    let head = snake[0];
+    let angle = Math.atan2(mouse.y - head.y, mouse.x - head.x);
+    let speed = 3;
+
+    let newHead = {
+        x: head.x + Math.cos(angle)*speed,
+        y: head.y + Math.sin(angle)*speed
+    };
+
+    snake.unshift(newHead);
+    while(snake.length > snakeLength){
+        snake.pop();
+    }
+
+    foods.forEach((food,index)=>{
+        let dx = newHead.x - food.x;
+        let dy = newHead.y - food.y;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+        if(dist < 15){
+            snakeLength += 5;
+            score++;
+            document.getElementById("score").textContent="Score: "+score;
+            foods[index] = {
+                x: Math.random()*canvas.width,
+                y: Math.random()*canvas.height,
+                size: 5 + Math.random()*5
+            };
+        }
+    });
+}
+
+function draw(){
+    ctx.fillStyle="rgba(0,0,0,0.3)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    // draw foods
+    foods.forEach(food=>{
+        let gradient = ctx.createRadialGradient(
+            food.x,food.y,2,
+            food.x,food.y,food.size*3
+        );
+        gradient.addColorStop(0,"#ffcc00");
+        gradient.addColorStop(1,"#ff0066");
+        ctx.fillStyle=gradient;
+        ctx.beginPath();
+        ctx.arc(food.x,food.y,food.size,0,Math.PI*2);
+        ctx.fill();
+    });
+
+    // glow snake
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#00ffcc";
+
+    snake.forEach((segment,index)=>{
+        let hue = (index*10)%360;
+        ctx.fillStyle = "hsl("+hue+",100%,50%)";
+        ctx.beginPath();
+        ctx.arc(segment.x,segment.y,10,0,Math.PI*2);
+        ctx.fill();
+    });
+
+    ctx.shadowBlur=0;
+}
+
+function gameLoop(){
+    requestAnimationFrame(gameLoop);
+    update();
+    draw();
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
